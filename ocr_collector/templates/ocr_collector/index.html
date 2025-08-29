@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <title>Project Bangla OCR</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet" />
+    <style>
+      /* --- Base & Reset --- */
+      * {
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+      input,
+      select,
+      button,
+      textarea {
+        -webkit-user-select: auto;
+        user-select: auto;
+      }
+      /* --- Layout --- */
+      main {
+        flex-grow: 1;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .step-container {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+      }
+      .step-content {
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* --- Dynamic Sizing --- */
+      h2 {
+        font-size: clamp(1.75rem, 5vw, 2.25rem);
+      }
+      /* --- Typewriter Animation --- */
+      #writing-prompt-text-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 120px;
+      }
+      .typewriter-cursor {
+        display: inline-block;
+        width: 3px;
+        height: 1em;
+        background-color: white;
+        animation: blink 0.7s infinite;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
+      /* --- Animations --- */
+      .fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+      }
+      .fade-out {
+        animation: fadeOut 0.3s ease-in forwards;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes fadeOut {
+        from {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+      }
+      .bounce-in {
+        animation: bounceIn 0.6s ease-out forwards;
+      }
+      @keyframes bounceIn {
+        0% {
+          transform: scale(0.3);
+          opacity: 0;
+        }
+        50% {
+          transform: scale(1.1);
+        }
+        70% {
+          transform: scale(0.9);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      /* --- iOS Safe Area Handling --- */
+      .status-bar {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+      .bottom-safe {
+        padding-bottom: env(safe-area-inset-bottom, 20px);
+      }
+    </style>
+  </head>
+
+  <body class="bg-gradient-to-br from-slate-50 to-blue-50">
+    <div class="status-bar bg-gradient-to-r from-cyan-500 to-blue-500"></div>
+
+    <header class="bg-white shadow-sm border-b border-slate-100 px-6 py-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div
+            class="w-8 h-8 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg flex items-center justify-center">
+            <span class="text-white font-bold text-sm">বা</span>
+          </div>
+          <h1 class="text-xl font-bold text-slate-800">Project Bangla OCR</h1>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div
+        id="loading-overlay"
+        class="fixed inset-0 bg-slate-900 bg-opacity-75 flex items-center justify-center text-white text-lg items-center justify-center hidden z-50 transition-opacity duration-300 px-8">
+        <div class="w-full max-w-xs">
+          <p id="progress-text" class="mb-2 text-center">Uploading... 0%</p>
+          <div class="w-full bg-slate-600 rounded-full h-2.5">
+            <div
+              id="progress-indicator"
+              class="bg-cyan-400 h-2.5 rounded-full transition-all duration-300"
+              style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="welcome-screen" class="step-container">
+        <div class="step-content px-6 py-8">
+          <div class="text-center">
+            <div
+              class="w-24 h-24 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full mx-auto mb-6 flex items-center justify-center bounce-in">
+              <svg
+                class="w-12 h-12 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253z"></path>
+              </svg>
+            </div>
+            <h2 class="font-bold text-slate-800 mb-3">
+              Help Build Bangla OCR
+            </h2>
+            <p class="text-lg text-slate-600 mb-8 px-4">
+              Your handwriting samples will help train AI to read Bangla text
+              better.
+            </p>
+            <div
+              class="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-100">
+              <div class="flex items-center space-x-3">
+                <svg
+                  class="w-6 h-6 text-cyan-600 flex-shrink-0"
+                  fill="currentColor"
+                  viewBox="0 0 20 20">
+                  <path
+                    fill-rule="evenodd"
+                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                    clip-rule="evenodd"></path>
+                </svg>
+                <div class="text-left">
+                  <h4 class="font-medium text-slate-800 mb-1">
+                    Anonymous & Secure
+                  </h4>
+                  <p class="text-sm text-slate-600">
+                    Your data is anonymized and used only for research.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 bg-white border-t border-slate-100 bottom-safe">
+          <button
+            id="start-btn"
+            class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold py-4 rounded-2xl shadow-lg">
+            Get Started
+          </button>
+        </div>
+      </div>
+
+      <div id="prompt-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="text-center w-full max-w-2xl">
+            <div class="mb-8">
+              <div
+                class="w-16 h-16 bg-gradient-to-r from-orange-400 to-pink-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                <svg
+                  class="w-8 h-8 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                </svg>
+              </div>
+              <h2 class="font-bold text-slate-800 mb-2">Write This Text</h2>
+              <p class="text-slate-600">
+                Please write neatly on a plain white paper.
+              </p>
+            </div>
+            <div
+              id="writing-prompt-text-container"
+              class="bg-gradient-to-r from-slate-800 to-slate-700 rounded-3xl p-8 mb-8 shadow-lg">
+              <p
+                id="writing-prompt-text"
+                class="font-bold text-white leading-relaxed"
+                style="font-size: 1rem"></p>
+            </div>
+            <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
+              <div class="flex items-center space-x-3">
+                <svg
+                  class="w-5 h-5 text-amber-600 flex-shrink-0"
+                  fill="currentColor"
+                  viewBox="0 0 20 20">
+                  <path
+                    fill-rule="evenodd"
+                    d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                    clip-rule="evenodd"></path>
+                </svg>
+                <p class="text-sm text-amber-800">
+                  Use a black pen for best results.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 bg-white border-t border-slate-100 bottom-safe">
+          <button
+            id="written-btn"
+            class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold py-4 rounded-2xl shadow-lg">
+            I've Written It
+          </button>
+        </div>
+      </div>
+
+      <div id="camera-screen" class="step-container hidden">
+        <div id="camera-interface" class="flex flex-col h-full">
+          <div class="step-content px-6 py-8">
+            <div class="text-center w-full max-w-sm">
+              <h2 class="font-bold text-slate-800 mb-3">
+                Upload Your Sample
+              </h2>
+              <p class="text-slate-600 mb-12">
+                Choose how you want to provide your handwritten image.
+              </p>
+              <div class="space-y-4">
+                <button
+                  id="take-photo-btn"
+                  class="w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all flex items-center justify-center space-x-3">
+                  <svg
+                    class="w-8 h-8 text-cyan-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                  <span class="text-lg font-medium text-slate-800"
+                    >Take Photo</span
+                  >
+                </button>
+                <button
+                  id="gallery-upload-btn"
+                  class="w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all flex items-center justify-center space-x-3">
+                  <svg
+                    class="w-8 h-8 text-cyan-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                  </svg>
+                  <span class="text-lg font-medium text-slate-800"
+                    >Choose from Gallery</span
+                  >
+                </button>
+              </div>
+            </div>
+            <input
+              id="photo-input"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="hidden" />
+            <input
+              id="gallery-input"
+              type="file"
+              accept="image/*"
+              class="hidden" />
+          </div>
+        </div>
+        <div id="preview-interface" class="hidden flex-col h-full bg-black">
+          <div class="flex-1 bg-black relative">
+            <img
+              id="previewImage"
+              class="w-full h-full object-contain"
+              src=""
+              alt="Preview" />
+          </div>
+          <div class="bg-white px-6 py-6 bottom-safe">
+            <div class="flex space-x-4">
+              <button
+                id="retake-btn"
+                class="flex-1 bg-gray-100 text-gray-800 font-semibold py-3 rounded-xl">
+                Retake
+              </button>
+              <button
+                id="submit-btn"
+                class="flex-1 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold py-3 rounded-xl">
+                Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="age-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="w-full max-w-sm text-center">
+            <div class="mb-12">
+              <h2 class="font-bold text-slate-800 mb-3">
+                What's your age range?
+              </h2>
+              <p class="text-slate-600">
+                This helps us understand our contributors.
+              </p>
+            </div>
+            <div class="space-y-3">
+              <button
+                class="age-option w-full p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="<18">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >Under 18</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="age-option w-full p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="18-24">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >18 - 24</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="age-option w-full p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="25-34">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >25 - 34</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="age-option w-full p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="35-44">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >35 - 44</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="age-option w-full p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="45+">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >45 or older</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gender-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="w-full max-w-sm text-center">
+            <div class="mb-12">
+              <h2 class="font-bold text-slate-800 mb-3">Select your gender</h2>
+              <p class="text-slate-600">Help us create a diverse dataset.</p>
+            </div>
+            <div class="space-y-4">
+              <button
+                class="gender-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="male">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800">Male</span>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="gender-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="female">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800">Female</span>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="gender-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="other">
+                <div class="flex items-center justify-between">
+                  <span class="text-lg font-medium text-slate-800"
+                    >Prefer not to say</span
+                  >
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hand-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="w-full max-w-sm text-center">
+            <div class="mb-12">
+              <h2 class="font-bold text-slate-800 mb-3">
+                Which hand do you write with?
+              </h2>
+              <p class="text-slate-600">This affects handwriting patterns.</p>
+            </div>
+            <div class="space-y-4">
+              <button
+                class="hand-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="left">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <span class="text-2xl">✋</span>
+                    <span class="text-lg font-medium text-slate-800"
+                      >Left Hand</span
+                    >
+                  </div>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="hand-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="right">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <span class="text-2xl">🤚</span>
+                    <span class="text-lg font-medium text-slate-800"
+                      >Right Hand</span
+                    >
+                  </div>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="occupation-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="w-full max-w-sm text-center">
+            <div class="mb-12">
+              <h2 class="font-bold text-slate-800 mb-3">What do you do?</h2>
+              <p class="text-slate-600">
+                Your occupation helps us understand our community.
+              </p>
+            </div>
+            <div class="space-y-4">
+              <button
+                class="occupation-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="student">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <span class="text-2xl">🎓</span>
+                    <span class="text-lg font-medium text-slate-800"
+                      >Student</span
+                    >
+                  </div>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="occupation-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="employee">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <span class="text-2xl">💼</span>
+                    <span class="text-lg font-medium text-slate-800"
+                      >Employee</span
+                    >
+                  </div>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+              <button
+                class="occupation-option w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all"
+                data-value="other">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-3">
+                    <span class="text-2xl">👤</span>
+                    <span class="text-lg font-medium text-slate-800"
+                      >Other</span
+                    >
+                  </div>
+                  <div
+                    class="w-6 h-6 rounded-full border-2 border-slate-300"></div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="delegation-screen" class="step-container hidden">
+        <div class="step-content px-6 py-8">
+          <div class="w-full max-w-sm text-center">
+            <div class="mb-12">
+              <h2 class="font-bold text-slate-800 mb-3">Who is this for?</h2>
+              <p class="text-slate-600">
+                Is this handwriting sample from you or someone else?
+              </p>
+            </div>
+            <div class="space-y-4">
+              <button
+                id="contribute-self-btn"
+                class="w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all">
+                <div class="flex items-center justify-center space-x-3">
+                  <span class="text-2xl">👤</span>
+                  <span class="text-lg font-medium text-slate-800"
+                    >For Myself</span
+                  >
+                </div>
+              </button>
+              <button
+                id="contribute-other-btn"
+                class="w-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-sm hover:border-cyan-500 hover:shadow-md transition-all">
+                <div class="flex items-center justify-center space-x-3">
+                  <span class="text-2xl">👥</span>
+                  <span class="text-lg font-medium text-slate-800"
+                    >For Someone Else</span
+                  >
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="success-screen" class="step-container hidden">
+        <div class="step-content px-6">
+          <div class="text-center">
+            <div
+              class="w-24 h-24 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full mx-auto mb-6 flex items-center justify-center bounce-in">
+              <svg
+                class="w-12 h-12 text-white"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <h2 class="font-bold text-slate-800 mb-3">Thank You!</h2>
+            <p class="text-lg text-slate-600 mb-8">
+              Your contribution helps improve Bangla OCR for everyone.
+            </p>
+            <div
+              class="bg-gradient-to-r from-cyan-50 to-blue-50 rounded-2xl p-6 border border-cyan-100">
+              <div class="grid grid-cols-2 gap-6">
+                <div class="text-center">
+                  <p
+                    class="text-2xl font-bold text-cyan-600"
+                    id="success-samples">
+                    0
+                  </p>
+                  <p class="text-sm text-slate-600">Total Samples</p>
+                </div>
+                <div class="text-center">
+                  <p
+                    class="text-2xl font-bold text-cyan-600"
+                    id="success-contributors">
+                    0
+                  </p>
+                  <p class="text-sm text-slate-600">Contributors</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 bg-white border-t border-slate-100 bottom-safe">
+          <button
+            id="contribute-again-btn"
+            class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold py-4 rounded-2xl shadow-lg">
+            Contribute Another Sample
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        // --- STATE & ELEMENTS ---
+        let currentScreenId = "";
+        let formData = {};
+        let currentPrompt = { source_id: null, text: "" };
+        let typewriterInterval;
+        let isForOther = false; // Flag for delegation
+        const elements = {
+          main: document.querySelector("main"),
+          startBtn: document.getElementById("start-btn"),
+          writtenBtn: document.getElementById("written-btn"),
+          writingPromptText: document.getElementById("writing-prompt-text"),
+          takePhotoBtn: document.getElementById("take-photo-btn"),
+          galleryUploadBtn: document.getElementById("gallery-upload-btn"),
+          photoInput: document.getElementById("photo-input"),
+          galleryInput: document.getElementById("gallery-input"),
+          cameraInterface: document.getElementById("camera-interface"),
+          previewInterface: document.getElementById("preview-interface"),
+          previewImage: document.getElementById("previewImage"),
+          retakeBtn: document.getElementById("retake-btn"),
+          submitBtn: document.getElementById("submit-btn"),
+          ageOptions: document.querySelectorAll(".age-option"),
+          genderOptions: document.querySelectorAll(".gender-option"),
+          handOptions: document.querySelectorAll(".hand-option"),
+          occupationOptions: document.querySelectorAll(".occupation-option"),
+          contributeAgainBtn: document.getElementById("contribute-again-btn"),
+          successSamples: document.getElementById("success-samples"),
+          successContributors: document.getElementById(
+            "success-contributors"
+          ),
+          loadingOverlay: document.getElementById("loading-overlay"),
+          contributeSelfBtn: document.getElementById("contribute-self-btn"),
+          contributeOtherBtn: document.getElementById("contribute-other-btn"),
+        };
+        const mainFlowScreens = [
+          "prompt-screen",
+          "camera-screen",
+          "age-screen",
+          "gender-screen",
+          "hand-screen",
+          "occupation-screen",
+          "success-screen",
+        ];
+
+        // --- CORE FUNCTIONS ---
+        async function updateStats() {
+          try {
+            const response = await fetch("/api/get-stats/");
+            const data = await response.json();
+            elements.successSamples.textContent = data.total_samples || 0;
+            elements.successContributors.textContent =
+              data.total_contributors || 0;
+          } catch (error) {
+            console.error("Failed to fetch stats:", error);
+          }
+        }
+        async function fetchAndShowPrompt() {
+          try {
+            const response = await fetch("/api/get-prompt/");
+            const data = await response.json();
+            if (data.error) {
+              elements.writingPromptText.textContent = `Error: ${data.error}`;
+              return;
+            }
+            currentPrompt.source_id = data.source_id;
+            currentPrompt.text = data.prompt_text;
+            typeWriter(elements.writingPromptText, currentPrompt.text);
+          } catch (error) {
+            console.error("Failed to fetch prompt:", error);
+            elements.writingPromptText.textContent = "Could not load prompt.";
+          }
+        }
+        function typeWriter(element, text) {
+          clearInterval(typewriterInterval);
+          element.innerHTML = "";
+          const displayText = text.replace(/\n/g, " ");
+          let i = 0;
+          const cursor = document.createElement("span");
+          cursor.className = "typewriter-cursor";
+          element.appendChild(cursor);
+          typewriterInterval = setInterval(() => {
+            if (i < displayText.length) {
+              cursor.insertAdjacentHTML("beforebegin", displayText.charAt(i));
+              i++;
+            } else {
+              clearInterval(typewriterInterval);
+              cursor.remove();
+            }
+          }, 50);
+        }
+        function showScreen(screenIdToShow) {
+          const oldScreen = document.querySelector(
+            ".step-container:not(.hidden)"
+          );
+          const transitionEndHandler = () => {
+            if (oldScreen) {
+              oldScreen.classList.add("hidden");
+              oldScreen.classList.remove("fade-out");
+            }
+            const newScreen = document.getElementById(screenIdToShow);
+            newScreen.classList.remove("hidden");
+            newScreen.classList.add("fade-in");
+            elements.main.scrollTop = 0;
+            if (screenIdToShow === "prompt-screen") {
+              fetchAndShowPrompt();
+            }
+          };
+          if (oldScreen) {
+            oldScreen.classList.add("fade-out");
+            setTimeout(transitionEndHandler, 300);
+          } else {
+            transitionEndHandler();
+          }
+          currentScreenId = screenIdToShow;
+        }
+        function nextScreen() {
+          const currentIndex = mainFlowScreens.indexOf(currentScreenId);
+          if (currentIndex > -1 && currentIndex < mainFlowScreens.length - 1) {
+            showScreen(mainFlowScreens[currentIndex + 1]);
+          }
+        }
+        function resetCamera() {
+          elements.photoInput.value = "";
+          elements.galleryInput.value = "";
+          elements.cameraInterface.classList.remove("hidden");
+          elements.cameraInterface.classList.add("flex");
+          elements.previewInterface.classList.add("hidden");
+          elements.previewInterface.classList.remove("flex");
+          elements.previewImage.src = "";
+        }
+        function handleFileSelect(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            elements.previewImage.src = e.target.result;
+            elements.cameraInterface.classList.add("hidden");
+            elements.cameraInterface.classList.remove("flex");
+            elements.previewInterface.classList.remove("hidden");
+            elements.previewInterface.classList.add("flex");
+          };
+          reader.readAsDataURL(file);
+        }
+
+async function handleSubmit() {
+    const imageFile =
+        elements.photoInput.files[0] || elements.galleryInput.files[0];
+    if (!imageFile) {
+        alert("Please select an image first.");
+        return;
+    }
+
+    elements.loadingOverlay.classList.remove("hidden");
+
+    const submissionData = new FormData();
+    submissionData.append("image", imageFile);
+    submissionData.append("source_id", currentPrompt.source_id);
+    submissionData.append("prompt_text", currentPrompt.text);
+    submissionData.append("is_for_other", isForOther);
+    for (const key in formData) {
+        submissionData.append(key, formData[key]);
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/submit-sample/", true);
+
+    const progressIndicator = document.getElementById("progress-indicator");
+    const progressText = document.getElementById("progress-text");
+    
+    // Initialize UI
+    progressIndicator.style.width = "0%";
+    progressText.textContent = "Uploading... 0%";
+
+    // Event listener for upload progress
+    xhr.upload.onprogress = function (event) {
+        if (event.lengthComputable) {
+            // Cap the upload progress at 90% to save room for the "processing" step
+            const percentComplete = Math.min(90, Math.round((event.loaded / event.total) * 100));
+            progressIndicator.style.width = percentComplete + "%";
+            progressText.textContent = `Uploading... ${percentComplete}%`;
+        }
+    };
+    
+    // Event listener for when the upload phase is fully complete
+    xhr.upload.onload = function () {
+        // Now we are in the "processing" phase
+        progressIndicator.style.width = "90%";
+        progressText.textContent = "Processing... 90%"; // <-- CHANGE 1
+    };
+
+    // Event listener for when the server responds
+    xhr.onload = async function () {
+        if (xhr.status === 201) { // 201 Created
+            // Animate to 100% before showing success
+            progressIndicator.style.width = "100%";
+            progressText.textContent = "Complete! 100%"; // <-- CHANGE 2
+            
+            // Wait a moment for the user to see "Complete!"
+            setTimeout(async () => {
+                await updateStats();
+                showScreen("success-screen");
+                elements.loadingOverlay.classList.add("hidden");
+            }, 400); // 0.4 second delay
+
+        } else {
+            elements.loadingOverlay.classList.add("hidden");
+            try {
+                const errorData = JSON.parse(xhr.responseText);
+                alert(`Submission failed: ${errorData.error || "Unknown error"}`);
+            } catch (e) {
+                alert(`Submission failed with status: ${xhr.status}`);
+            }
+        }
+    };
+
+    // Event listener for network errors
+    xhr.onerror = function () {
+        elements.loadingOverlay.classList.add("hidden");
+        alert(
+            "An error occurred during the upload. Please check your network connection."
+        );
+    };
+
+    // Send the data
+    xhr.send(submissionData);
+}
+        
+        // --- EVENT LISTENERS ---
+        elements.startBtn.addEventListener("click", () =>
+          showScreen(mainFlowScreens[0])
+        );
+        elements.writtenBtn.addEventListener("click", nextScreen);
+
+        function createSelectionHandler(options, key) {
+          options.forEach((button) => {
+            button.addEventListener("click", () => {
+              formData[key] = button.dataset.value;
+              options.forEach((btn) => {
+                btn.classList.remove("border-cyan-500", "shadow-md");
+                btn
+                  .querySelector("div > div:last-child")
+                  .classList.remove("bg-cyan-500");
+              });
+              button.classList.add("border-cyan-500", "shadow-md");
+              button
+                .querySelector("div > div:last-child")
+                .classList.add("bg-cyan-500");
+
+              if (key === "occupation") {
+                if (
+                  !isForOther &&
+                  !localStorage.getItem("banglaOCR_userProfile")
+                ) {
+                  localStorage.setItem(
+                    "banglaOCR_userProfile",
+                    JSON.stringify(formData)
+                  );
+                }
+                handleSubmit();
+              } else {
+                setTimeout(nextScreen, 250);
+              }
+            });
+          });
+        }
+        createSelectionHandler(elements.ageOptions, "age");
+        createSelectionHandler(elements.genderOptions, "gender");
+        createSelectionHandler(elements.handOptions, "hand");
+        createSelectionHandler(elements.occupationOptions, "occupation");
+
+        elements.takePhotoBtn.addEventListener("click", () =>
+          elements.photoInput.click()
+        );
+        elements.galleryUploadBtn.addEventListener("click", () =>
+          elements.galleryInput.click()
+        );
+        elements.photoInput.addEventListener("change", handleFileSelect);
+        elements.galleryInput.addEventListener("change", handleFileSelect);
+        elements.retakeBtn.addEventListener("click", () => {
+          resetCamera();
+          showScreen("camera-screen");
+        });
+
+        elements.submitBtn.addEventListener("click", () => {
+          const userProfile = localStorage.getItem("banglaOCR_userProfile");
+          if (userProfile) {
+            showScreen("delegation-screen");
+          } else {
+            isForOther = false;
+            showScreen("age-screen");
+          }
+        });
+
+        elements.contributeSelfBtn.addEventListener("click", () => {
+          const userProfile = localStorage.getItem("banglaOCR_userProfile");
+          if (userProfile) {
+            formData = JSON.parse(userProfile);
+            isForOther = false;
+            handleSubmit();
+          }
+        });
+
+        elements.contributeOtherBtn.addEventListener("click", () => {
+          formData = {};
+          isForOther = true;
+          showScreen("age-screen");
+        });
+
+        elements.contributeAgainBtn.addEventListener("click", () => {
+          formData = {};
+          isForOther = false;
+          resetCamera();
+          showScreen(mainFlowScreens[0]);
+        });
+
+        function init() {
+          const allScreenIds = [
+            "welcome-screen",
+            "prompt-screen",
+            "camera-screen",
+            "age-screen",
+            "gender-screen",
+            "hand-screen",
+            "occupation-screen",
+            "delegation-screen",
+            "success-screen",
+          ];
+          allScreenIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add("hidden");
+          });
+          updateStats();
+          if (sessionStorage.getItem("banglaOCR_hasSeenWelcome")) {
+            showScreen(mainFlowScreens[0]);
+          } else {
+            sessionStorage.setItem("banglaOCR_hasSeenWelcome", "true");
+            showScreen("welcome-screen");
+          }
+        }
+        init();
+      });
+    </script>
+  </body>
+</html>
